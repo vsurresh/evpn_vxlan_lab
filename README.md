@@ -1,6 +1,6 @@
 # EVPN/VXLAN Series
 
-This repo has the lab files for my EVPN/VXLAN blog series. Each part of the series has its own folder, with the netlab topology file and a `config/` folder containing the device configs I used in that post.
+This repo has the lab files for my EVPN/VXLAN blog series. Each part of the series has its own folder, with the netlab topology file and a `configs/` folder containing the device configs I used in that post.
 
 ## netlab
 
