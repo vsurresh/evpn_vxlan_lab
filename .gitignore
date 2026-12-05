@@ -1,0 +1,12 @@
+# Ignore everything by default
+*
+
+# Allow git to look inside folders
+!*/
+
+# Files to commit
+!.gitignore
+!README.md
+!topology*.yml
+!*.png
+!**/configs/**

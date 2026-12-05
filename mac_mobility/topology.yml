@@ -1,0 +1,314 @@
+provider: clab
+defaults.device: vjunos-switch
+defaults.devices.vjunos-switch.clab.image: vrnetlab/juniper_vjunos-switch:25.2R1.9
+defaults.devices.vjunos-switch.clab.group_vars.netlab_check_delay: 120
+defaults.devices.vjunos-switch.clab.group_vars.netlab_check_retries: 10
+defaults.devices.linux.clab.image: alpine:latest
+defaults.devices.eos.clab.image: vsurresh/network-images:arista-ceos-4.34.2
+
+addressing:
+    mgmt:
+        ipv4: 192.168.204.0/24
+    p2p:
+        ipv4: 172.16.1.0/24
+        prefix: 31
+    lan:
+        ipv4: 10.10.0.0/16
+        prefix: 24
+
+module: [bgp, vlan]
+plugin: [files]
+
+vlans:
+    V10:
+        id: 10
+        mode: bridge
+
+groups:
+    spines:
+        members: [spine1, spine2]
+        bgp.as: 65000
+        bgp.sessions:
+            ipv4: [ebgp]
+    hosts:
+        members: [host1, host2, host3]
+        device: linux
+
+nodes:
+    spine1:
+        id: 1
+        mgmt.ipv4: 192.168.204.101
+        config.inline: |
+            protocols {
+                bgp {
+                    group overlay {
+                        type external;
+                        multihop {
+                            no-nexthop-change;
+                        }
+                        local-address 10.0.0.1;
+                        family evpn {
+                            signaling;
+                        }
+                        neighbor 10.0.0.11 {
+                            peer-as 65011;
+                        }
+                        neighbor 10.0.0.12 {
+                            peer-as 65012;
+                        }
+                        neighbor 10.0.0.13 {
+                            peer-as 65013;
+                        }
+                    }
+                }
+            }
+    spine2:
+        id: 2
+        mgmt.ipv4: 192.168.204.102
+        config.inline: |
+            protocols {
+                bgp {
+                    group overlay {
+                        type external;
+                        multihop {
+                            no-nexthop-change;
+                        }
+                        local-address 10.0.0.2;
+                        family evpn {
+                            signaling;
+                        }
+                        neighbor 10.0.0.11 {
+                            peer-as 65011;
+                        }
+                        neighbor 10.0.0.12 {
+                            peer-as 65012;
+                        }
+                        neighbor 10.0.0.13 {
+                            peer-as 65013;
+                        }
+                    }
+                }
+            }
+    leaf1:
+        id: 11
+        mgmt.ipv4: 192.168.204.111
+        bgp.as: 65011
+        config.inline: |
+            protocols {
+                bgp {
+                    group ebgp-peers {
+                        multipath {
+                            multiple-as;
+                        }
+                    }
+                    group overlay {
+                        type external;
+                        multihop;
+                        local-address 10.0.0.11;
+                        family evpn {
+                            signaling;
+                        }
+                        neighbor 10.0.0.1 {
+                            peer-as 65000;
+                        }
+                        neighbor 10.0.0.2 {
+                            peer-as 65000;
+                        }
+                    }
+                }
+                evpn {
+                    encapsulation vxlan;
+                    extended-vni-list all;
+                }
+            }
+            policy-options {
+                policy-statement ECMP {
+                    then {
+                        load-balance per-flow;
+                    }
+                }
+            }
+            routing-options {
+                forwarding-table {
+                    export ECMP;
+                }
+            }
+            switch-options {
+                vtep-source-interface lo0.0;
+                route-distinguisher 10.0.0.11:1;
+                vrf-target target:1:1;
+            }
+            vlans {
+                V10 {
+                    vxlan {
+                        vni 10010;
+                    }
+                }
+            }
+    leaf2:
+        id: 12
+        mgmt.ipv4: 192.168.204.112
+        bgp.as: 65012
+        config.inline: |
+            protocols {
+                bgp {
+                    group ebgp-peers {
+                        multipath {
+                            multiple-as;
+                        }
+                    }
+                    group overlay {
+                        type external;
+                        multihop;
+                        local-address 10.0.0.12;
+                        family evpn {
+                            signaling;
+                        }
+                        neighbor 10.0.0.1 {
+                            peer-as 65000;
+                        }
+                        neighbor 10.0.0.2 {
+                            peer-as 65000;
+                        }
+                    }
+                }
+                evpn {
+                    encapsulation vxlan;
+                    extended-vni-list all;
+                }
+            }
+            policy-options {
+                policy-statement ECMP {
+                    then {
+                        load-balance per-flow;
+                    }
+                }
+            }
+            routing-options {
+                forwarding-table {
+                    export ECMP;
+                }
+            }
+            switch-options {
+                vtep-source-interface lo0.0;
+                route-distinguisher 10.0.0.12:1;
+                vrf-target target:1:1;
+            }
+            vlans {
+                V10 {
+                    vxlan {
+                        vni 10010;
+                    }
+                }
+            }
+    leaf3:
+        id: 13
+        mgmt.ipv4: 192.168.204.113
+        bgp.as: 65013
+        config.inline: |
+            protocols {
+                bgp {
+                    group ebgp-peers {
+                        multipath {
+                            multiple-as;
+                        }
+                    }
+                    group overlay {
+                        type external;
+                        multihop;
+                        local-address 10.0.0.13;
+                        family evpn {
+                            signaling;
+                        }
+                        neighbor 10.0.0.1 {
+                            peer-as 65000;
+                        }
+                        neighbor 10.0.0.2 {
+                            peer-as 65000;
+                        }
+                    }
+                }
+                evpn {
+                    encapsulation vxlan;
+                    extended-vni-list all;
+                }
+            }
+            policy-options {
+                policy-statement ECMP {
+                    then {
+                        load-balance per-flow;
+                    }
+                }
+            }
+            routing-options {
+                forwarding-table {
+                    export ECMP;
+                }
+            }
+            switch-options {
+                vtep-source-interface lo0.0;
+                route-distinguisher 10.0.0.13:1;
+                vrf-target target:1:1;
+            }
+            vlans {
+                V10 {
+                    vxlan {
+                        vni 10010;
+                    }
+                }
+            }
+    arista1:
+        id: 31
+        device: eos
+        module: [vlan]
+        mgmt.ipv4: 192.168.204.131
+        config.inline: |
+            spanning-tree mode none
+            !
+            interface Ethernet1
+               shutdown
+            !
+            interface Ethernet2
+               shutdown
+    host1:
+        id: 21
+    host2:
+        id: 22
+    host3:
+        id: 23
+
+links:
+    # Underlay: every leaf connects to every spine
+    - spine1-leaf1
+    - spine1-leaf2
+    - spine1-leaf3
+    - spine2-leaf1
+    - spine2-leaf2
+    - spine2-leaf3
+
+    # One host in V10 on each leaf
+    - prefix: 10.10.1.0/24
+      leaf1:
+      host1:
+          ipv4: 10.10.1.11
+      vlan.access: V10
+    - prefix: 10.10.1.0/24
+      leaf2:
+      host2:
+          ipv4: 10.10.1.12
+      vlan.access: V10
+    - prefix: 10.10.1.0/24
+      leaf3:
+      host3:
+          ipv4: 10.10.1.13
+      vlan.access: V10
+
+    # arista1 connected to leaf1 and leaf2 as two normal access ports
+    # No LAG and no ESI, to create a loop for the loop detection test
+    # Ethernet1 and Ethernet2 on arista1 are shut down when the lab comes up
+    - leaf1:
+      arista1:
+      vlan.access: V10
+    - leaf2:
+      arista1:
+      vlan.access: V10

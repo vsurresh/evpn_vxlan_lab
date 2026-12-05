@@ -1,0 +1,63 @@
+provider: clab
+defaults.device: vjunos-switch
+defaults.devices.vjunos-switch.clab.image: vrnetlab/juniper_vjunos-switch:25.2R1.9
+defaults.devices.vjunos-switch.clab.group_vars.netlab_check_delay: 120
+defaults.devices.vjunos-switch.clab.group_vars.netlab_check_retries: 10
+
+addressing:
+    mgmt:
+        ipv4: 192.168.204.0/24
+    p2p:
+        ipv4: 172.16.1.0/24
+        prefix: 31
+    lan:
+        ipv4: 10.10.0.0/16
+        prefix: 24
+
+module: [bgp, vlan]
+vlans:
+    V10:
+        id: 10
+        mode: bridge
+
+nodes:
+    - name: switch2
+      mgmt:
+          ipv4: 192.168.204.11
+      bgp.as: 65001
+    - name: switch1
+      mgmt:
+          ipv4: 192.168.204.21
+      bgp.as: 65011
+    - name: switch3
+      mgmt:
+          ipv4: 192.168.204.22
+      bgp.as: 65012
+    - name: host1
+      image: alpine:latest
+      device: linux
+    - name: host2
+      image: alpine:latest
+      device: linux
+    - name: host3
+      image: alpine:latest
+      device: linux
+
+links:
+    - switch2-switch1
+    - switch2-switch3
+    - prefix: 10.10.1.0/24
+      switch1:
+      host1:
+          ipv4: 10.10.1.11
+      vlan.access: V10
+    - prefix: 10.10.1.0/24
+      switch3:
+      host2:
+          ipv4: 10.10.1.12
+      vlan.access: V10
+    - prefix: 10.10.1.0/24
+      switch1:
+      host3:
+          ipv4: 10.10.1.13
+      vlan.access: V10

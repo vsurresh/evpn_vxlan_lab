@@ -1,0 +1,151 @@
+provider: clab
+defaults.device: vjunos-switch
+defaults.devices.vjunos-switch.clab.image: vrnetlab/juniper_vjunos-switch:25.2R1.9
+defaults.devices.vjunos-switch.clab.group_vars.netlab_check_delay: 120
+defaults.devices.vjunos-switch.clab.group_vars.netlab_check_retries: 10
+defaults.devices.linux.clab.image: alpine:latest
+defaults.devices.eos.clab.image: vsurresh/network-images:arista-ceos-4.34.2
+
+plugin: [files]
+
+addressing:
+    mgmt:
+        ipv4: 192.168.204.0/24
+    p2p:
+        ipv4: 172.16.1.0/24
+        prefix: 31
+    lan:
+        ipv4: 10.10.0.0/16
+        prefix: 24
+
+module: [bgp, vlan]
+
+vlans:
+    V10:
+        id: 10
+        mode: bridge
+    V20:
+        id: 20
+        mode: bridge
+
+groups:
+    spines:
+        members: [spine1, spine2]
+        bgp.as: 65000
+        bgp.sessions:
+            ipv4: [ebgp]
+    hosts:
+        members: [host1, host2, host3, host4, host5, host6]
+        device: linux
+
+    leaves:
+            members: [leaf1, leaf2, leaf3]
+            config.inline: |
+                protocols {
+                    bgp {
+                        group ebgp-peers {
+                            multipath {
+                                multiple-as;
+                            }
+                        }
+                    }
+                }
+                policy-options {
+                    policy-statement ECMP {
+                        then {
+                            load-balance per-flow;
+                        }
+                    }
+                }
+                routing-options {
+                    forwarding-table {
+                        export ECMP;
+                    }
+                }
+
+nodes:
+    spine1:
+        id: 1
+    spine2:
+        id: 2
+    leaf1:
+        id: 11
+        bgp.as: 65011
+    leaf2:
+        id: 12
+        bgp.as: 65012
+    leaf3:
+        id: 13
+        bgp.as: 65013
+    arista1:
+        id: 31
+        device: eos
+        module: [vlan]
+    host1:
+        id: 21
+    host2:
+        id: 22
+    host3:
+        id: 23
+    host4:
+        id: 24
+    host5:
+        id: 25
+    host6:
+        id: 26
+
+links:
+    # Underlay: every leaf connects to every spine
+    - spine1-leaf1
+    - spine1-leaf2
+    - spine1-leaf3
+    - spine2-leaf1
+    - spine2-leaf2
+    - spine2-leaf3
+
+    # leaf1: host1 in V10, host2 in V20
+    - prefix: 10.10.1.0/24
+      leaf1:
+      host1:
+          ipv4: 10.10.1.11
+      vlan.access: V10
+    - prefix: 10.10.2.0/24
+      leaf1:
+      host2:
+          ipv4: 10.10.2.12
+      vlan.access: V20
+
+    # leaf2: host3 in V10 only (no V20 on this leaf)
+    - prefix: 10.10.1.0/24
+      leaf2:
+      host3:
+          ipv4: 10.10.1.13
+      vlan.access: V10
+
+    # leaf3: host4 in V10, host5 in V20
+    - prefix: 10.10.1.0/24
+      leaf3:
+      host4:
+          ipv4: 10.10.1.14
+      vlan.access: V10
+    - prefix: 10.10.2.0/24
+      leaf3:
+      host5:
+          ipv4: 10.10.2.15
+      vlan.access: V20
+
+    # arista1 dual-homed to leaf1 and leaf2
+    - leaf1:
+      arista1:
+      prefix: false
+    - leaf2:
+      arista1:
+      prefix: false
+
+    # host6 behind arista1 (same subnet as V10)
+    # arista1 side has no IP, it will be configured by hand later
+    - prefix: 10.10.1.0/24
+      arista1:
+      host6:
+          ipv4: 10.10.1.16
+      vlan.access: V10
