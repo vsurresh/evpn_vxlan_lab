@@ -1,6 +1,6 @@
 # VXLAN Introduction
 
-This folder has the lab files for the first post in the series, an introduction to VXLAN.
+This folder has the lab files for the first [post](https://www.packetswitch.co.uk/evpn-vxlan-introduction/) in the series, an introduction to VXLAN.
 
 ![Lab Diagram](diagram.png)
 
