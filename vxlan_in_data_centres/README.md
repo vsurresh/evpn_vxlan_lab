@@ -1,6 +1,6 @@
 # VXLAN in Data Centres
 
-This folder has the lab files for the second (post)[https://www.packetswitch.co.uk/vxlan-in-data-centres/] in the series, VXLAN in data centres with a spine and leaf design.
+This folder has the lab files for the second [post](https://www.packetswitch.co.uk/vxlan-in-data-centres/) in the series, VXLAN in data centres with a spine and leaf design.
 
 ![Lab Diagram](diagram.png)
 
