@@ -3,6 +3,7 @@
 This repo has the lab files for my EVPN/VXLAN blog series. Each part of the series has its own folder, with the netlab topology file and a `configs/` folder containing the device configs I used in that post
 
 - Introduction to EVPN/VXLAN - https://www.packetswitch.co.uk/evpn-vxlan-introduction/
+- VXLAN in Data Centres - https://www.packetswitch.co.uk/vxlan-in-data-centres/
 
 ## netlab
 
