@@ -16,6 +16,7 @@ addressing:
         prefix: 24
 
 module: [bgp, vlan]
+plugin: [files]
 
 vlans:
     V10:
@@ -51,14 +52,34 @@ nodes:
         bgp.as: 65013
     host1:
         id: 21
+        config.inline: |
+            ip link set eth1 down
+            ip link set eth1 address aa:c1:ab:90:2e:9d
+            ip link set eth1 up
     host2:
         id: 22
+        config.inline: |
+            ip link set eth1 down
+            ip link set eth1 address aa:c1:ab:a0:9d:db
+            ip link set eth1 up
     host3:
         id: 23
+        config.inline: |
+            ip link set eth1 down
+            ip link set eth1 address aa:c1:ab:ec:22:66
+            ip link set eth1 up
     host4:
         id: 24
+        config.inline: |
+            ip link set eth1 down
+            ip link set eth1 address aa:c1:ab:5d:fb:10
+            ip link set eth1 up
     host5:
         id: 25
+        config.inline: |
+            ip link set eth1 down
+            ip link set eth1 address aa:c1:ab:bc:7e:7b
+            ip link set eth1 up
 
 links:
     # Underlay: every leaf connects to every spine
