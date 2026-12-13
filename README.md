@@ -4,6 +4,7 @@ This repo has the lab files for my EVPN/VXLAN blog series. Each part of the seri
 
 - Introduction to EVPN/VXLAN - https://www.packetswitch.co.uk/evpn-vxlan-introduction/
 - VXLAN in Data Centres - https://www.packetswitch.co.uk/vxlan-in-data-centres/
+- VXLAN in Detail and Introducing EVPN - https://www.packetswitch.co.uk/vxlan-in-detail-and-introducing-evpn/
 
 ## netlab
 
