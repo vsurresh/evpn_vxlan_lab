@@ -1,6 +1,6 @@
 # EVPN Multihoming and ESI LAG
 
-This folder has the lab files for the EVPN multihoming and ESI LAG post.
+This folder has the lab files for the EVPN multihoming and ESI LAG [post](https://www.packetswitch.co.uk/evpn-multihoming-with-esi-lag-type-1-and-type-4-routes/).
 
 ![Lab Diagram](diagram.png)
 
