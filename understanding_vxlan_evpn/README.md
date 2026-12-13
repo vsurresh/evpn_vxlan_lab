@@ -1,6 +1,6 @@
 # Understanding VXLAN and EVPN
 
-This folder has the lab files for the third post in the series, **Understanding VXLAN and EVPN**
+This folder has the lab files for the third [post](https://www.packetswitch.co.uk/vxlan-in-detail-and-introducing-evpn/) in the series, **Understanding VXLAN and EVPN**
 
 ![Lab Diagram](diagram.png)
 
