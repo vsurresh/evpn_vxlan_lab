@@ -1,0 +1,475 @@
+provider: clab
+defaults.device: vjunos-switch
+defaults.devices.vjunos-switch.clab.image: vrnetlab/juniper_vjunos-switch:25.2R1.9
+defaults.devices.vjunos-switch.clab.group_vars.netlab_check_delay: 120
+defaults.devices.vjunos-switch.clab.group_vars.netlab_check_retries: 10
+defaults.devices.linux.clab.image: alpine:latest
+
+addressing:
+    mgmt:
+        ipv4: 192.168.204.0/24
+    p2p:
+        ipv4: 172.16.1.0/24
+        prefix: 31
+
+module: [bgp]
+plugin: [files]
+
+groups:
+    spines:
+        members: [spine1, spine2]
+        bgp.as: 65000
+        bgp.sessions:
+            ipv4: [ebgp]
+    hosts:
+        members: [host1, host2, host3, host4, host5]
+        device: linux
+
+# tenant-a: VLAN-aware, VLAN 10 (VNI 10010) and VLAN 20 (VNI 10020)
+# tenant-b: VLAN-based, VLAN 30 (VNI 10030)
+# The hosts send tagged frames, and the leaf ports are trunks.
+
+nodes:
+    spine1:
+        id: 1
+        config.inline: |
+            protocols {
+                bgp {
+                    group overlay {
+                        type external;
+                        multihop {
+                            no-nexthop-change;
+                        }
+                        local-address 10.0.0.1;
+                        family evpn {
+                            signaling;
+                        }
+                        neighbor 10.0.0.11 {
+                            peer-as 65011;
+                        }
+                        neighbor 10.0.0.12 {
+                            peer-as 65012;
+                        }
+                        neighbor 10.0.0.13 {
+                            peer-as 65013;
+                        }
+                    }
+                }
+            }
+    spine2:
+        id: 2
+        config.inline: |
+            protocols {
+                bgp {
+                    group overlay {
+                        type external;
+                        multihop {
+                            no-nexthop-change;
+                        }
+                        local-address 10.0.0.2;
+                        family evpn {
+                            signaling;
+                        }
+                        neighbor 10.0.0.11 {
+                            peer-as 65011;
+                        }
+                        neighbor 10.0.0.12 {
+                            peer-as 65012;
+                        }
+                        neighbor 10.0.0.13 {
+                            peer-as 65013;
+                        }
+                    }
+                }
+            }
+    leaf1:
+        id: 11
+        bgp.as: 65011
+        config.inline: |
+            interfaces {
+                ge-0/0/2 {
+                    unit 0 {
+                        family ethernet-switching {
+                            interface-mode trunk;
+                            vlan {
+                                members [ V10 V20 ];
+                            }
+                        }
+                    }
+                }
+                ge-0/0/3 {
+                    unit 0 {
+                        family ethernet-switching {
+                            interface-mode trunk;
+                            vlan {
+                                members V30;
+                            }
+                        }
+                    }
+                }
+            }
+            protocols {
+                bgp {
+                    group ebgp-peers {
+                        multipath {
+                            multiple-as;
+                        }
+                    }
+                    group overlay {
+                        type external;
+                        multihop;
+                        local-address 10.0.0.11;
+                        family evpn {
+                            signaling;
+                        }
+                        peer-as 65000;
+                        multipath {
+                            multiple-as;
+                        }
+                        neighbor 10.0.0.1 {
+                            description spine1;
+                        }
+                        neighbor 10.0.0.2 {
+                            description spine2;
+                        }
+                    }
+                }
+            }
+            policy-options {
+                policy-statement ECMP {
+                    then {
+                        load-balance per-flow;
+                    }
+                }
+            }
+            routing-options {
+                forwarding-table {
+                    export ECMP;
+                }
+            }
+            routing-instances {
+                tenant-a {
+                    instance-type mac-vrf;
+                    protocols {
+                        evpn {
+                            encapsulation vxlan;
+                            extended-vni-list all;
+                        }
+                    }
+                    vtep-source-interface lo0.0;
+                    service-type vlan-aware;
+                    interface ge-0/0/2.0;
+                    route-distinguisher 10.0.0.11:10;
+                    vrf-target target:10:10;
+                    vlans {
+                        V10 {
+                            vlan-id 10;
+                            vxlan {
+                                vni 10010;
+                            }
+                        }
+                        V20 {
+                            vlan-id 20;
+                            vxlan {
+                                vni 10020;
+                            }
+                        }
+                    }
+                }
+                tenant-b {
+                    instance-type mac-vrf;
+                    protocols {
+                        evpn {
+                            encapsulation vxlan;
+                            extended-vni-list all;
+                        }
+                    }
+                    vtep-source-interface lo0.0;
+                    service-type vlan-based;
+                    interface ge-0/0/3.0;
+                    route-distinguisher 10.0.0.11:30;
+                    vrf-target target:30:30;
+                    vlans {
+                        V30 {
+                            vlan-id 30;
+                            vxlan {
+                                vni 10030;
+                            }
+                        }
+                    }
+                }
+            }
+    leaf2:
+        id: 12
+        bgp.as: 65012
+        config.inline: |
+            interfaces {
+                ge-0/0/2 {
+                    unit 0 {
+                        family ethernet-switching {
+                            interface-mode trunk;
+                            vlan {
+                                members [ V10 V20 ];
+                            }
+                        }
+                    }
+                }
+                ge-0/0/3 {
+                    unit 0 {
+                        family ethernet-switching {
+                            interface-mode trunk;
+                            vlan {
+                                members V30;
+                            }
+                        }
+                    }
+                }
+            }
+            protocols {
+                bgp {
+                    group ebgp-peers {
+                        multipath {
+                            multiple-as;
+                        }
+                    }
+                    group overlay {
+                        type external;
+                        multihop;
+                        local-address 10.0.0.12;
+                        family evpn {
+                            signaling;
+                        }
+                        peer-as 65000;
+                        multipath {
+                            multiple-as;
+                        }
+                        neighbor 10.0.0.1 {
+                            description spine1;
+                        }
+                        neighbor 10.0.0.2 {
+                            description spine2;
+                        }
+                    }
+                }
+            }
+            policy-options {
+                policy-statement ECMP {
+                    then {
+                        load-balance per-flow;
+                    }
+                }
+            }
+            routing-options {
+                forwarding-table {
+                    export ECMP;
+                }
+            }
+            routing-instances {
+                tenant-a {
+                    instance-type mac-vrf;
+                    protocols {
+                        evpn {
+                            encapsulation vxlan;
+                            extended-vni-list all;
+                        }
+                    }
+                    vtep-source-interface lo0.0;
+                    service-type vlan-aware;
+                    interface ge-0/0/2.0;
+                    route-distinguisher 10.0.0.12:10;
+                    vrf-target target:10:10;
+                    vlans {
+                        V10 {
+                            vlan-id 10;
+                            vxlan {
+                                vni 10010;
+                            }
+                        }
+                        V20 {
+                            vlan-id 20;
+                            vxlan {
+                                vni 10020;
+                            }
+                        }
+                    }
+                }
+                tenant-b {
+                    instance-type mac-vrf;
+                    protocols {
+                        evpn {
+                            encapsulation vxlan;
+                            extended-vni-list all;
+                        }
+                    }
+                    vtep-source-interface lo0.0;
+                    service-type vlan-based;
+                    interface ge-0/0/3.0;
+                    route-distinguisher 10.0.0.12:30;
+                    vrf-target target:30:30;
+                    vlans {
+                        V30 {
+                            vlan-id 30;
+                            vxlan {
+                                vni 10030;
+                            }
+                        }
+                    }
+                }
+            }
+    leaf3:
+        id: 13
+        bgp.as: 65013
+        config.inline: |
+            interfaces {
+                ge-0/0/2 {
+                    unit 0 {
+                        family ethernet-switching {
+                            interface-mode trunk;
+                            vlan {
+                                members V30;
+                            }
+                        }
+                    }
+                }
+            }
+            protocols {
+                bgp {
+                    group ebgp-peers {
+                        multipath {
+                            multiple-as;
+                        }
+                    }
+                    group overlay {
+                        type external;
+                        multihop;
+                        local-address 10.0.0.13;
+                        family evpn {
+                            signaling;
+                        }
+                        peer-as 65000;
+                        multipath {
+                            multiple-as;
+                        }
+                        neighbor 10.0.0.1 {
+                            description spine1;
+                        }
+                        neighbor 10.0.0.2 {
+                            description spine2;
+                        }
+                    }
+                }
+            }
+            policy-options {
+                policy-statement ECMP {
+                    then {
+                        load-balance per-flow;
+                    }
+                }
+            }
+            routing-options {
+                forwarding-table {
+                    export ECMP;
+                }
+            }
+            routing-instances {
+                tenant-b {
+                    instance-type mac-vrf;
+                    protocols {
+                        evpn {
+                            encapsulation vxlan;
+                            extended-vni-list all;
+                        }
+                    }
+                    vtep-source-interface lo0.0;
+                    service-type vlan-based;
+                    interface ge-0/0/2.0;
+                    route-distinguisher 10.0.0.13:30;
+                    vrf-target target:30:30;
+                    vlans {
+                        V30 {
+                            vlan-id 30;
+                            vxlan {
+                                vni 10030;
+                            }
+                        }
+                    }
+                }
+            }
+    host1:
+        id: 21
+        config.inline: |
+            ip link set eth1 down
+            ip link set eth1 address aa:bb:cc:00:00:01
+            ip link set eth1 up
+            ip link add link eth1 name eth1.10 type vlan id 10
+            ip addr add 10.10.1.11/24 dev eth1.10
+            ip link set eth1.10 up
+            ip link add link eth1 name eth1.20 type vlan id 20
+            ip addr add 10.10.2.11/24 dev eth1.20
+            ip link set eth1.20 up
+    host2:
+        id: 22
+        config.inline: |
+            ip link set eth1 down
+            ip link set eth1 address aa:bb:cc:00:00:02
+            ip link set eth1 up
+            ip link add link eth1 name eth1.30 type vlan id 30
+            ip addr add 10.10.3.12/24 dev eth1.30
+            ip link set eth1.30 up
+    host3:
+        id: 23
+        config.inline: |
+            ip link set eth1 down
+            ip link set eth1 address aa:bb:cc:00:00:03
+            ip link set eth1 up
+            ip link add link eth1 name eth1.10 type vlan id 10
+            ip addr add 10.10.1.13/24 dev eth1.10
+            ip link set eth1.10 up
+            ip link add link eth1 name eth1.20 type vlan id 20
+            ip addr add 10.10.2.13/24 dev eth1.20
+            ip link set eth1.20 up
+    host4:
+        id: 24
+        config.inline: |
+            ip link set eth1 down
+            ip link set eth1 address aa:bb:cc:00:00:04
+            ip link set eth1 up
+            ip link add link eth1 name eth1.30 type vlan id 30
+            ip addr add 10.10.3.14/24 dev eth1.30
+            ip link set eth1.30 up
+    host5:
+        id: 25
+        config.inline: |
+            ip link set eth1 down
+            ip link set eth1 address aa:bb:cc:00:00:05
+            ip link set eth1 up
+            ip link add link eth1 name eth1.30 type vlan id 30
+            ip addr add 10.10.3.15/24 dev eth1.30
+            ip link set eth1.30 up
+
+links:
+    # Underlay: every leaf connects to every spine (ge-0/0/0 and ge-0/0/1)
+    - spine1-leaf1
+    - spine1-leaf2
+    - spine1-leaf3
+    - spine2-leaf1
+    - spine2-leaf2
+    - spine2-leaf3
+
+    # Host links (no IP addressing, the hosts use VLAN subinterfaces)
+    # leaf1 and leaf2: ge-0/0/2 to tenant-a host, ge-0/0/3 to tenant-b host
+    - leaf1:
+      host1:
+      prefix: false
+    - leaf1:
+      host2:
+      prefix: false
+    - leaf2:
+      host3:
+      prefix: false
+    - leaf2:
+      host4:
+      prefix: false
+    - leaf3:
+      host5:
+      prefix: false
