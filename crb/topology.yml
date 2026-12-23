@@ -1,0 +1,367 @@
+provider: clab
+defaults.device: vjunos-switch
+defaults.devices.vjunos-switch.clab.image: vrnetlab/juniper_vjunos-switch:25.2R1.9
+defaults.devices.vjunos-switch.clab.group_vars.netlab_check_delay: 120
+defaults.devices.vjunos-switch.clab.group_vars.netlab_check_retries: 10
+defaults.devices.linux.clab.image: alpine:latest
+
+addressing:
+    mgmt:
+        ipv4: 192.168.204.0/24
+    p2p:
+        ipv4: 172.16.1.0/24
+        prefix: 31
+    lan:
+        ipv4: 10.10.0.0/16
+        prefix: 24
+
+module: [bgp, vlan]
+plugin: [files]
+
+vlans:
+    V10:
+        id: 10
+        mode: bridge
+    V20:
+        id: 20
+        mode: bridge
+
+groups:
+    spines:
+        members: [spine1, spine2]
+        bgp.as: 65000
+        bgp.sessions:
+            ipv4: [ebgp]
+    hosts:
+        members: [host1, host2, host3, host4]
+        device: linux
+
+# Global RT target:1:1 under switch-options
+# Per-VNI RTs: VNI 10010 > target:10:10, VNI 10020 > target:20:20
+
+nodes:
+    spine1:
+        id: 1
+        config.inline: |
+            protocols {
+                bgp {
+                    group overlay {
+                        type external;
+                        multihop {
+                            no-nexthop-change;
+                        }
+                        local-address 10.0.0.1;
+                        family evpn {
+                            signaling;
+                        }
+                        neighbor 10.0.0.11 {
+                            peer-as 65011;
+                        }
+                        neighbor 10.0.0.12 {
+                            peer-as 65012;
+                        }
+                        neighbor 10.0.0.13 {
+                            peer-as 65013;
+                        }
+                    }
+                }
+            }
+    spine2:
+        id: 2
+        config.inline: |
+            protocols {
+                bgp {
+                    group overlay {
+                        type external;
+                        multihop {
+                            no-nexthop-change;
+                        }
+                        local-address 10.0.0.2;
+                        family evpn {
+                            signaling;
+                        }
+                        neighbor 10.0.0.11 {
+                            peer-as 65011;
+                        }
+                        neighbor 10.0.0.12 {
+                            peer-as 65012;
+                        }
+                        neighbor 10.0.0.13 {
+                            peer-as 65013;
+                        }
+                    }
+                }
+            }
+    leaf1:
+        id: 11
+        bgp.as: 65011
+        config.inline: |
+            protocols {
+                bgp {
+                    group ebgp-peers {
+                        multipath {
+                            multiple-as;
+                        }
+                    }
+                    group overlay {
+                        type external;
+                        multihop;
+                        local-address 10.0.0.11;
+                        family evpn {
+                            signaling;
+                        }
+                        peer-as 65000;
+                        multipath {
+                            multiple-as;
+                        }
+                        neighbor 10.0.0.1 {
+                            description spine1;
+                        }
+                        neighbor 10.0.0.2 {
+                            description spine2;
+                        }
+                    }
+                }
+                evpn {
+                    encapsulation vxlan;
+                    extended-vni-list all;
+                    vni-options {
+                    vni 10010 {
+                        vrf-target target:10:10;
+                    }
+                    vni 10020 {
+                        vrf-target target:20:20;
+                    }
+                    }
+                }
+            }
+            policy-options {
+                policy-statement ECMP {
+                    then {
+                        load-balance per-flow;
+                    }
+                }
+            }
+            routing-options {
+                forwarding-table {
+                    export ECMP;
+                }
+            }
+            switch-options {
+                vtep-source-interface lo0.0;
+                route-distinguisher 10.0.0.11:1;
+                vrf-target target:1:1;
+            }
+            vlans {
+                V10 {
+                    vxlan {
+                        vni 10010;
+                    }
+                }
+                V20 {
+                    vxlan {
+                        vni 10020;
+                    }
+                }
+            }
+    leaf2:
+        id: 12
+        bgp.as: 65012
+        config.inline: |
+            protocols {
+                bgp {
+                    group ebgp-peers {
+                        multipath {
+                            multiple-as;
+                        }
+                    }
+                    group overlay {
+                        type external;
+                        multihop;
+                        local-address 10.0.0.12;
+                        family evpn {
+                            signaling;
+                        }
+                        peer-as 65000;
+                        multipath {
+                            multiple-as;
+                        }
+                        neighbor 10.0.0.1 {
+                            description spine1;
+                        }
+                        neighbor 10.0.0.2 {
+                            description spine2;
+                        }
+                    }
+                }
+                evpn {
+                    encapsulation vxlan;
+                    extended-vni-list all;
+                    vni-options {
+                    vni 10010 {
+                        vrf-target target:10:10;
+                    }
+                    vni 10020 {
+                        vrf-target target:20:20;
+                    }
+                    }
+                }
+            }
+            policy-options {
+                policy-statement ECMP {
+                    then {
+                        load-balance per-flow;
+                    }
+                }
+            }
+            routing-options {
+                forwarding-table {
+                    export ECMP;
+                }
+            }
+            switch-options {
+                vtep-source-interface lo0.0;
+                route-distinguisher 10.0.0.12:1;
+                vrf-target target:1:1;
+            }
+            vlans {
+                V10 {
+                    vxlan {
+                        vni 10010;
+                    }
+                }
+                V20 {
+                    vxlan {
+                        vni 10020;
+                    }
+                }
+            }
+    leaf3:
+        id: 13
+        bgp.as: 65013
+        config.inline: |
+            protocols {
+                bgp {
+                    group ebgp-peers {
+                        multipath {
+                            multiple-as;
+                        }
+                    }
+                    group overlay {
+                        type external;
+                        multihop;
+                        local-address 10.0.0.13;
+                        family evpn {
+                            signaling;
+                        }
+                        peer-as 65000;
+                        multipath {
+                            multiple-as;
+                        }
+                        neighbor 10.0.0.1 {
+                            description spine1;
+                        }
+                        neighbor 10.0.0.2 {
+                            description spine2;
+                        }
+                    }
+                }
+                evpn {
+                    encapsulation vxlan;
+                    extended-vni-list all;
+                    vni-options {
+                    vni 10010 {
+                        vrf-target target:10:10;
+                    }
+                    vni 10020 {
+                        vrf-target target:20:20;
+                    }
+                    }
+                }
+            }
+            policy-options {
+                policy-statement ECMP {
+                    then {
+                        load-balance per-flow;
+                    }
+                }
+            }
+            routing-options {
+                forwarding-table {
+                    export ECMP;
+                }
+            }
+            switch-options {
+                vtep-source-interface lo0.0;
+                route-distinguisher 10.0.0.13:1;
+                vrf-target target:1:1;
+            }
+            vlans {
+                V10 {
+                    vxlan {
+                        vni 10010;
+                    }
+                }
+                V20 {
+                    vxlan {
+                        vni 10020;
+                    }
+                }
+            }
+    host1:
+        id: 21
+        config.inline: |
+            ip link set eth1 down
+            ip link set eth1 address aa:bb:cc:00:00:01
+            ip link set eth1 up
+    host2:
+        id: 22
+        config.inline: |
+            ip link set eth1 down
+            ip link set eth1 address aa:bb:cc:00:00:02
+            ip link set eth1 up
+    host3:
+        id: 23
+        config.inline: |
+            ip link set eth1 down
+            ip link set eth1 address aa:bb:cc:00:00:03
+            ip link set eth1 up
+    host4:
+        id: 24
+        config.inline: |
+            ip link set eth1 down
+            ip link set eth1 address aa:bb:cc:00:00:04
+            ip link set eth1 up
+
+links:
+    # Underlay: every leaf connects to every spine
+    - spine1-leaf1
+    - spine1-leaf2
+    - spine1-leaf3
+    - spine2-leaf1
+    - spine2-leaf2
+    - spine2-leaf3
+
+    # host1 (V10) on leaf1, host2 (V20) on leaf2
+    - prefix: 10.10.1.0/24
+      leaf1:
+      host1:
+          ipv4: 10.10.1.11
+      vlan.access: V10
+    - prefix: 10.10.2.0/24
+      leaf2:
+      host2:
+          ipv4: 10.10.2.12
+      vlan.access: V20
+
+    # host3 (V10) and host4 (V20) on leaf3
+    - prefix: 10.10.1.0/24
+      leaf3:
+      host3:
+          ipv4: 10.10.1.13
+      vlan.access: V10
+    - prefix: 10.10.2.0/24
+      leaf3:
+      host4:
+          ipv4: 10.10.2.14
+      vlan.access: V20
